@@ -103,6 +103,12 @@ class Study12PilotTests(unittest.TestCase):
         self.assertTrue(analysis["gate_checks"]["all_runs_energy_balance_ok"])
         self.assertEqual(analysis["gate_checks"]["comfort_constraint_violations_total"], 0)
         self.assertEqual(analysis["gate_checks"]["clipped_actions_total"], 0)
+        self.assertTrue(analysis["gate_checks"]["pilot_gate_satisfied"])
+        # One clipped battery action anywhere is a gate failure (docs/manuscript/02_methods.md).
+        clipped = [dict(checks[0], clipped_actions=1), *checks[1:]]
+        clipped_gate = summarize(rows, clipped)["gate_checks"]
+        self.assertEqual(clipped_gate["clipped_actions_total"], 1)
+        self.assertFalse(clipped_gate["pilot_gate_satisfied"])
         self.assertEqual(len(analysis["settings"]), 9)
         primary = analysis["settings"][PRIMARY_SCENARIO]
         self.assertEqual(set(primary["policies"]), {"local", "rule", "mpc"})
