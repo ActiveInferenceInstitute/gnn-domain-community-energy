@@ -6,19 +6,32 @@ permissions:
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
   pull_request:
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Runner note (issue #12 pilot): this repo shares the gnn-domain-* template
+# whose reference lane runs on macos-latest. `sh run.sh evidence` verifies the
+# committed evidence/source hashes and `sh run.sh check` runs the unit and
+# publication tests. The Linux equivalence test requested in #12 has not yet
+# been run on an ubuntu-latest runner, and sibling repos (music,
+# replication-design, proof-repair) document Linux recomputation last-digit
+# drift. Keep the reference lane on macOS until an ubuntu-latest run confirms
+# identical results, then move the PR lane to ubuntu-latest and keep a
+# scheduled macOS reference lane.
 jobs:
   reference:
     name: reference (offline replay)
+    if: github.event_name != 'push'
     runs-on: macos-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         python-version: ["3.14", "3.15"]
     steps:
@@ -29,7 +42,27 @@ jobs:
         with:
           version: "0.13.12"
           python-version: ${{ matrix.python-version }}
+          enable-cache: true
       - name: Evidence manifest check
         run: PYTHON="$(uv python find '${{ matrix.python-version }}')" sh run.sh evidence
       - name: Unit and publication tests
         run: PYTHON="$(uv python find '${{ matrix.python-version }}')" sh run.sh check
+
+  reference-push:
+    name: reference push (offline replay)
+    if: github.event_name == 'push'
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.12"
+          python-version: "3.15"
+          enable-cache: true
+      - name: Evidence manifest check
+        run: PYTHON="$(uv python find '3.15')" sh run.sh evidence
+      - name: Unit and publication tests
+        run: PYTHON="$(uv python find '3.15')" sh run.sh check
