@@ -509,6 +509,7 @@ def summarize(rows: list[dict[str, Any]], checks: list[dict[str, Any]]) -> dict[
         "pilot_gate_satisfied": (
             all(item["energy_balance_ok"] for item in checks)
             and sum(item["comfort_violations"] for item in checks) == 0
+            and sum(item["clipped_actions"] for item in checks) == 0
             and len(EVAL_YEARS) == 3
         ),
     }
