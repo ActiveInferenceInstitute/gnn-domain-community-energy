@@ -1,0 +1,12 @@
+{
+  "schema": "aii-readiness/v1",
+  "repo": "ActiveInferenceInstitute/gnn-domain-community-energy",
+  "tier": "python-library",
+  "standard_version": "1.1.0",
+  "default_branch": "main",
+  "baseline": {
+    "commit": "fc726c0b79d2049f481c7f20543f508339c1bbdd",
+    "measured_at": "2027-01-01"
+  },
+  "waivers": []
+}
